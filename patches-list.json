@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.12.0-dev.7",
+  "version": "1.0.0-dev.1",
   "patches": [
     {
       "name": "Add ability to copy media link",
@@ -1434,6 +1434,35 @@
       "options": []
     },
     {
+      "name": "Disable swipe-up quick reactions",
+      "description": "Adds a setting to prevent swiping up on a story from opening quick reactions",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214534
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable typing status",
       "description": null,
       "default": true,
@@ -1963,7 +1992,7 @@
     },
     {
       "name": "Hidden chats",
-      "description": "Adds an option to the chat menu that moves the chat to a private inbox, opened by tapping the messages button several times.",
+      "description": "Adds an option to the chat menu that moves the chat to a private inbox, opened from Piko settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2143,6 +2172,35 @@
             {
               "version": "12.19.1-release.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Reels comment bar",
+      "description": "Hides the comment bar at the bottom of Reels",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214534
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -2598,7 +2656,7 @@
     },
     {
       "name": "Hide reshare button",
-      "description": "Hides the reshare button from both posts and reels.",
+      "description": "Hides the reshare button on posts and reels",
       "default": true,
       "category": null,
       "compatiblePackages": [
