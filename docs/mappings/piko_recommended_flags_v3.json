@@ -103,6 +103,12 @@
     "type" : "long"
   },
   {
+    "category" : "reels",
+    "name" : "Hide the emoji bar in Reels comments",
+    "desc" : "Applies when the Reel stays visible above the comments",
+    "code" : "102504::0"
+  },
+  {
     "category" : "messages",
     "name" : "Show a spoiler of the temporary photo/video in direct",
     "desc" : "",
@@ -151,6 +157,12 @@
     "code" : "127260"
   },
   {
+    "category" : "stories",
+    "name" : "Show the audio card in the story menu",
+    "desc" : "Disable to hide the song title, artist and artwork in the story menu",
+    "code" : "107892::3"
+  },
+  {
     "category" : "other",
     "name" : "Show Meta AI entry points and prompts",
     "desc" : "Disable to hide Meta AI entry points and prompts",
@@ -195,6 +207,12 @@
   },
   {
     "category" : "reels",
+    "name" : "Hide Remix and Sequence in the reels menu",
+    "desc" : "",
+    "code" : "97046::0"
+  },
+  {
+    "category" : "reels",
     "name" : "Hide the See all remixes option",
     "desc" : "May also hide grouped remix options on eligible original posts",
     "code" : "97046::1"
@@ -235,6 +253,12 @@
     "desc" : "Set to 9000000000 to hide suggestions in the DM inbox",
     "code" : "75196::8",
     "type" : "long"
+  },
+  {
+    "category" : "profile",
+    "name" : "Swipeable tab layout",
+    "desc" : "Select Enable to swipe left or right between the main tabs. Select Disable to use the classic layout with the messages button at the top right of the home feed",
+    "code" : "79665::16"
   },
   {
     "category" : "profile",
