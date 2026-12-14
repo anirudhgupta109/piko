@@ -14,7 +14,6 @@ import app.crimera.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
 import app.crimera.patches.instagram.utils.enableSettings
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -52,7 +51,7 @@ val customiseStoryTimestampPatch =
                 val dummyRegister = longToDoubleInstruction.registerA
                 val postedTimestampRegister = longToDoubleInstruction.registerB
 
-                addInstructionsWithLabels(
+                addInstructions(
                     longToDoubleIndex,
                     """
                     invoke-static/range {v$postedTimestampRegister .. v${postedTimestampRegister + 1}}, ${PATCHES_DESCRIPTOR}/story/StoryTimestamp;->customiseStoryTimestamp(J)Ljava/lang/String;

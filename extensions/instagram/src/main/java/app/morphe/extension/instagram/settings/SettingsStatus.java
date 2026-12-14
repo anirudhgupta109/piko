@@ -6,7 +6,12 @@
 
 package app.morphe.extension.instagram.settings;
 
+import android.content.Context;
+
+import app.morphe.extension.instagram.patches.comment.CopyMediaImage;
+import app.morphe.extension.instagram.patches.customise.appicon.AppIcons;
 import app.morphe.extension.instagram.patches.dm.HiddenChats;
+import app.morphe.extension.instagram.patches.navigation.NavigationBarPatch;
 import app.morphe.extension.instagram.theme.MaterialYouTheme;
 import java.util.TreeMap;
 import static app.morphe.extension.instagram.utils.IgStr.str;
@@ -222,11 +227,16 @@ public class SettingsStatus {
         hideReshareButton = true;
     }
     public static boolean distractionFreeSection() {
-        return (hideReelsFollowButton || disableDoubleTapLike || hideHiddenRequests || hideNotesTray || disableHighlights || disableStories || disableExplore || disableComments || hideStoriesTray || limitFollowingFeed || hideFeedPosts || disableVideoAutoplay || disableDiscoverPeople || hideGroupCreationOnSharesheet || hideReshareButton || hideSaveButtons || hideLikes || hideShareButton || disableReelsScrolling || disableSwipeToCreate || focusLock);
+        return (hideReelsFollowButton || disableDoubleTapLike || hideHiddenRequests || hideNotesTray || disableHighlights || disableStories || disableExplore || disableComments || hideStoriesTray || limitFollowingFeed || hideFeedPosts || disableVideoAutoplay || disableDiscoverPeople || recommendedFlags || hideGroupCreationOnSharesheet || hideReshareButton || hideSaveButtons || hideLikes || hideShareButton || disableReelsScrolling || disableSwipeToCreate || focusLock);
     }
 
     public static boolean changeLikeAnimation = false;
     public static void changeLikeAnimation() { changeLikeAnimation = true; }
+    public static boolean changeAppIcon = false;
+    public static void changeAppIcon() { changeAppIcon = true; }
+    public static boolean canChangeAppIcon(Context context) {
+        return changeAppIcon && AppIcons.isSupported(context);
+    }
     public static boolean followBackIndicator = false;
     public static void followBackIndicator() { followBackIndicator = true; }
     public static boolean followListNonFollowerBadge = false;
@@ -245,6 +255,15 @@ public class SettingsStatus {
     public static void copyCommentButton() {
         copyCommentButton = true;
     }
+    public static boolean copyMediaCommentButton = false;
+    public static void copyMediaCommentButton() {
+        copyMediaCommentButton = true;
+        CopyMediaImage.cleanupOnStartup();
+    }
+    public static boolean saveMediaCommentButton = false;
+    public static void saveMediaCommentButton() {
+        saveMediaCommentButton = true;
+    }
     public static boolean removeEmptyBottomSpace = false;
     public static void removeEmptyBottomSpace() {
         removeEmptyBottomSpace = true;
@@ -253,15 +272,17 @@ public class SettingsStatus {
     public static void moreOptionsOnPost() { moreOptionsOnPost = true; }
     public static boolean moreOptionsOnProfile = false;
     public static void moreOptionsOnProfile() { moreOptionsOnProfile = true; }
-    public static boolean appearanceSection() {
+    public static boolean appearanceSection(Context context) {
         return changeLikeAnimation || removeEmptyBottomSpace || fontSection()
-                || MaterialYouTheme.isAmoledAvailable() || MaterialYouTheme.isMaterialYouAvailable();
+                || MaterialYouTheme.isAmoledAvailable() || MaterialYouTheme.isMaterialYouAvailable()
+                || canChangeAppIcon(context);
     }
     public static boolean profileSection() {
         return followBackIndicator || followListNonFollowerBadge;
     }
     public static boolean postsSection() {
-        return moreOptionsOnPost || improveImageViewing || copyCommentButton;
+        return moreOptionsOnPost || improveImageViewing || copyCommentButton
+                || copyMediaCommentButton || saveMediaCommentButton;
     }
 
     //Font section.
@@ -274,10 +295,6 @@ public class SettingsStatus {
     //Download section.
     public static boolean downloadMedia = false;
     public static void downloadMedia() {downloadMedia = true;}
-     public static boolean saveMediaCommentButton = false;
-    public static void saveMediaCommentButton() {
-        saveMediaCommentButton = true;
-    }
     public static boolean feedDownloadButton = false;
     public static void feedDownloadButton() {feedDownloadButton = true;}
     public static boolean reelDownloadButton = false;
@@ -300,7 +317,11 @@ public class SettingsStatus {
 
     //Navigation Section
     public static boolean hideNavigationButtons = false;
-    public static void hideNavigationButtons() { hideNavigationButtons = true; }
+    public static void hideNavigationButtons() {
+        // Registering the callback during navigation patch initialization avoids an extra Instagram startup hook.
+        if (!hideNavigationButtons) NavigationBarPatch.registerStartupFeed();
+        hideNavigationButtons = true;
+    }
 
     // Developer section.
     public static boolean enableDeveloperOptions = false;
@@ -332,6 +353,7 @@ public class SettingsStatus {
         FLAGS.put(str("piko_disable_video_autoplay"),SettingsStatus.disableVideoAutoplay);
         FLAGS.put(str("piko_remove_empty_bottom_space"),SettingsStatus.removeEmptyBottomSpace);
         FLAGS.put(str("piko_save_media_comment"),SettingsStatus.saveMediaCommentButton);
+        FLAGS.put(str("piko_copy_media_comment"), SettingsStatus.copyMediaCommentButton);
         FLAGS.put(str("piko_copy_comment"),SettingsStatus.copyCommentButton);
         FLAGS.put(str("piko_hide_reshare_button"),SettingsStatus.hideReshareButton);
         FLAGS.put(str("piko_hide_save_buttons"), SettingsStatus.hideSaveButtons);
@@ -354,6 +376,7 @@ public class SettingsStatus {
         FLAGS.put(str("piko_disable_discover_people"),SettingsStatus.disableDiscoverPeople);
         FLAGS.put(str("piko_customise_story_ring_size"),SettingsStatus.customiseStoryRingSize);
 
+        FLAGS.put(str("piko_app_icon"), SettingsStatus.changeAppIcon);
         FLAGS.put(str("piko_change_like_animation"),SettingsStatus.changeLikeAnimation);
         FLAGS.put(str("piko_inbox_lock"),SettingsStatus.inboxLock);
         FLAGS.put(str("piko_hidden_chats"),SettingsStatus.hiddenChats);

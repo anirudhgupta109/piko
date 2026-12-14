@@ -11,11 +11,11 @@ import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.Constants.PREF_CALL_DESCRIPTOR
 import app.crimera.patches.instagram.utils.enableSettings
 import app.crimera.patches.instagram.utils.hideFeedUfiStates
+import app.crimera.patches.instagram.utils.storyBindingFingerprint
 import app.crimera.patches.instagram.utils.storyComponentType
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
-import app.morphe.patcher.checkCast
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -23,7 +23,6 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -47,22 +46,22 @@ val hideShareButtonPatch = patch(
             returnType = "Z",
             parameters = listOf("Lcom/instagram/clips/intf/ClipsViewerConfig;", "L", "L", "L"),
             filters = listOf(
-                literal("non_sponsored_product".hashCode()),
                 fieldAccess(definingClass = "Lcom/instagram/clips/intf/ClipsViewerConfig;", type = "Z", opcode = Opcode.IGET_BOOLEAN),
                 literal("disable_share".hashCode()),
+                methodCall(parameters = listOf("I"), returnType = "Z", location = MatchAfterImmediately()),
                 literal("ig_media_sharing_disabled".hashCode()),
+                methodCall(parameters = listOf("I"), returnType = "Ljava/lang/Boolean;", location = MatchAfterImmediately()),
             ),
         ).method
-        val scratch = reels.findFreeRegister(0)
         // Instagram's false result selects the hidden state for both the button and count.
-        reels.addInstructionsWithLabels(
+        reels.addInstructions(
             0,
             """
             $PREF_CALL_DESCRIPTOR->hideReelShareButton()Z
-            move-result v$scratch
-            if-eqz v$scratch, :original
-            const/4 v$scratch, 0x0
-            return v$scratch
+            move-result t0
+            if-eqz t0, :original
+            const/4 t0, 0x0
+            return t0
             """.trimIndent(),
             ExternalLabel("original", reels.getInstruction(0)),
         )
@@ -79,11 +78,10 @@ val hideShareButtonPatch = patch(
                 methodCall(name = "getValue", parameters = emptyList(), returnType = "Ljava/lang/Object;", location = MatchAfterImmediately()),
             ),
         ).map { tail ->
-            Fingerprint(
-                returnType = "V",
-                parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            storyBindingFingerprint(
+                storyComponent,
                 filters = listOf(
-                    checkCast(storyComponent),
+                    opcode(Opcode.CHECK_CAST),
                     fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
                     opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
                 ) + tail,
@@ -96,7 +94,7 @@ val hideShareButtonPatch = patch(
                 throw PatchException("Unexpected story share visibility branch")
             }
             val visible = registers[0]
-            fingerprint.method.addInstructionsWithLabels(
+            fingerprint.method.addInstructions(
                 read.index + 1,
                 """
                 if-eqz v$visible, :original

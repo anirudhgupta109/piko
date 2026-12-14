@@ -377,7 +377,7 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.DIRECTLY_OPEN_METACONFIG);
     }
     public static boolean disableDiscoverPeople() {
-        return SharedPref.getBooleanPref(Settings.DISABLE_DISCOVER_PEOPLE);
+        return SharedPref.getBooleanPref(Settings.hideSuggestedAccounts());
     }
 
     public static boolean followBackIndicator() {
@@ -515,6 +515,10 @@ public class Pref {
 
     public static boolean commentSaveMediaButton() {
         return SharedPref.getBooleanPref(Settings.COMMENT_SAVE_MEDIA_BUTTON) && SettingsStatus.saveMediaCommentButton;
+    }
+
+    public static boolean commentCopyMediaButton() {
+        return SettingsStatus.copyMediaCommentButton && SharedPref.getBooleanPref(Settings.COMMENT_COPY_MEDIA_BUTTON);
     }
 
     public static String changeLikeAnimation() {

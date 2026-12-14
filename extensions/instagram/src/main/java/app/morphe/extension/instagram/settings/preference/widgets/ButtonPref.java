@@ -7,6 +7,7 @@
 package app.morphe.extension.instagram.settings.preference.widgets;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.preference.Preference;
 import android.util.AttributeSet;
@@ -54,6 +55,14 @@ public class ButtonPref extends Preference {
     }
 
 
+    private void confirmFontDeletion(Runnable deleteFont) {
+        new AlertDialog.Builder(InstagramPreferenceStyle.dialogContext(context))
+                .setMessage(getTitle())
+                .setNegativeButton(str("piko_cancel"), null)
+                .setPositiveButton(str("piko_delete"), (dialog, which) -> deleteFont.run())
+                .show();
+    }
+
     private static void showFontDeleteResult(FontStorage.DeleteResult result) {
         Utils.showToastShort(str(
                 result == FontStorage.DeleteResult.DELETED ? "piko_pref_delete_font_success" :
@@ -85,12 +94,12 @@ public class ButtonPref extends Preference {
                         FocusLockDialogs.onActionPressed(context, ButtonPref.this);
 
                     } else if (key.equals("piko_pref_delete_font")) {
-                        showFontDeleteResult(FontStorage.delete());
+                        confirmFontDeletion(() -> showFontDeleteResult(FontStorage.delete()));
                     } else if (key.equals("piko_pref_delete_emoji")) {
-                        Utils.runOnBackgroundThread(() -> {
+                        confirmFontDeletion(() -> Utils.runOnBackgroundThread(() -> {
                             FontStorage.DeleteResult result = EmojiFontStorage.delete();
                             Utils.runOnMainThread(() -> showFontDeleteResult(result));
-                        });
+                        }));
 
                     } else if (key.equals("piko_export_experiment_list")) {
                         InstaUtils.decompileExperiments(false);
@@ -219,7 +228,7 @@ public class ButtonPref extends Preference {
             return UI.DRAWABLE_DOWNLOAD_ICON;
         }
         if (key.equals(Constants.PIKO_FRAGMENT_NAV_BTNS)) {
-            return UI.DRAWABLE_STACK_ICON;
+            return UI.DRAWABLE_NAVIGATION_ICON;
         }
         if (key.equals(Constants.PIKO_FRAGMENT_DEV_OPTIONS)) {
             return UI.DRAWABLE_GEAR_ICON;

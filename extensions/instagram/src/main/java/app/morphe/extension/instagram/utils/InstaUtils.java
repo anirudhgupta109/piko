@@ -25,6 +25,8 @@ import java.net.HttpURLConnection;
 
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.entity.DeveloperOptions;
+import app.morphe.extension.instagram.patches.comment.CopyMediaImage;
+import app.morphe.extension.instagram.patches.customise.appicon.AppIcons;
 import app.morphe.extension.instagram.patches.customise.font.FontStorage;
 import app.morphe.extension.instagram.settings.preference.widgets.InstagramPreferenceStyle;
 import app.morphe.extension.crimera.PikoUtils;
@@ -38,6 +40,11 @@ import app.morphe.extension.shared.Logger;
 import static app.morphe.extension.shared.requests.Route.Method.GET;
 
 public class InstaUtils {
+
+    public static void setClipboard(CharSequence text) {
+        Utils.setClipboard(text);
+        CopyMediaImage.cancelPending();
+    }
 
     public static void decompileExperiments(boolean asJson) {
         String appVersionName = Utils.getAppVersionName();
@@ -91,7 +98,7 @@ public class InstaUtils {
             Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (intent != null) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                context.startActivity(intent);
+                context.startActivity(AppIcons.mainActivityIntent(context, intent));
             }
         } catch (RuntimeException e) {
             Logger.printException(() -> "Failed to relaunch the app", e);

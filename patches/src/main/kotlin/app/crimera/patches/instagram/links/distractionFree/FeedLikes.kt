@@ -13,7 +13,6 @@ import app.crimera.patches.instagram.utils.hideFeedUfiStates
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -22,7 +21,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
-import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -64,60 +62,65 @@ internal fun hideFeedLikes() {
 }
 
 private fun hideFeedLikeSummary() {
+    val mixed = Fingerprint(
+        isStatic = true,
+        parameters = listOf("Landroid/content/Context;", "L", "L", "Ljava/lang/String;"),
+        returnType = "Ljava/lang/CharSequence;",
+        filters = listOf(
+            string("itas-android"),
+            methodCall(smali = "Ljava/util/List;->isEmpty()Z"),
+            opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+            methodCall(name = "put", definingClass = "Landroid/util/LruCache;"),
+        ),
+    ).match()
+    val videoText = Fingerprint(
+        parameters = listOf("Landroid/content/Context;"),
+        returnType = "Ljava/lang/CharSequence;",
+        filters = listOf(methodCall(reference = mixed.originalMethod)),
+    ).originalMethod
     val summary = Fingerprint(
+        classFingerprint = Fingerprint(filters = listOf(string("row_feed_textview_likes"))),
         parameters = listOf("L"),
         returnType = "L",
         filters = listOf(
-            string("row_feed_textview_likes"),
-            methodCall(
-                opcode = Opcode.INVOKE_STATIC,
-                parameters = listOf("Landroid/content/Context;", "L", "L", "Ljava/lang/String;"),
-                returnType = "Ljava/lang/CharSequence;",
-            ),
+            methodCall(reference = videoText),
             opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-            opcode(Opcode.GOTO_16, location = MatchAfterImmediately()),
+            opcode(Opcode.GOTO, location = MatchAfterImmediately()),
             fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterImmediately()),
             opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
             fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
-            opcode(Opcode.CONST_16, location = MatchAfterImmediately()),
+            methodCall(
+                definingClass = videoText.definingClass,
+                parameters = listOf("Landroid/content/Context;", "Z"),
+                returnType = "Ljava/lang/CharSequence;",
+                location = MatchAfterImmediately(),
+            ),
         ),
     ).match()
     // This row also renders follower, tagged-user and ad text. Only omit the row
     // after Instagram has picked the likes-only branch.
-    val likesOnly = summary.instructionMatches[6].index
-    val scratch = summary.method.findFreeRegister(likesOnly)
-    summary.method.addInstructionsWithLabels(
+    val likesOnly = summary.instructionMatches[5].index
+    summary.method.addInstructions(
         likesOnly,
         """
         $HIDE_FEED_LIKES
-        move-result v$scratch
-        if-eqz v$scratch, :original
-        const/16 v$scratch, 0x0
-        return-object v$scratch
+        move-result t0
+        if-eqz t0, :original
+        const/16 t0, 0x0
+        return-object t0
         """.trimIndent(),
         ExternalLabel("original", summary.method.getInstruction(likesOnly)),
     )
 
     // Video posts can append likes to the view count. Select the native
     // views-only path before the formatter caches the combined text.
-    val formatter = summary.instructionMatches[1].methodReference
-    val mixed = Fingerprint(
-        definingClass = formatter.definingClass,
-        name = formatter.name,
-        parameters = formatter.parameterTypes.map { it.toString() },
-        returnType = formatter.returnType,
-        filters = listOf(
-            methodCall(smali = "Ljava/util/List;->isEmpty()Z"),
-            opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-            opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
-        ),
-    ).match()
-    val branch = mixed.instructionMatches.last()
+    val branch = mixed.instructionMatches[3]
     val empty = branch.instruction.registersUsed.single()
-    if (mixed.instructionMatches[1].instruction.registersUsed.single() != empty) {
+    if (mixed.instructionMatches[2].instruction.registersUsed.single() != empty) {
         throw PatchException("Unexpected liked-by list check")
     }
-    mixed.method.addInstructionsWithLabels(
+    mixed.method.addInstructions(
         branch.index,
         """
         if-nez v$empty, :original
@@ -152,13 +155,12 @@ private fun hideLithoLikeButton() {
     ).match()
     // Skip adding the entire wrapped child, including its click handler and spacing.
     val add = row.instructionMatches.last()
-    val scratch = row.method.findFreeRegister(add.index, add.instruction.registersUsed)
-    row.method.addInstructionsWithLabels(
+    row.method.addInstructions(
         add.index,
         """
         $HIDE_FEED_LIKES
-        move-result v$scratch
-        if-nez v$scratch, :skipLike
+        move-result t0
+        if-nez t0, :skipLike
         """.trimIndent(),
         ExternalLabel("skipLike", row.method.getInstruction(add.index + 1)),
     )
@@ -169,13 +171,13 @@ private fun hideComposeLikeButton() {
         returnType = "V",
         filters = listOf(
             fieldAccess(reference = feedUfiStateField(", isSaveEnabled="), opcode = Opcode.IGET_BOOLEAN),
-            methodCall(opcode = Opcode.INVOKE_STATIC_RANGE, parameters = listOf("L", "L", "L", "L", "L", "L", "L", "I", "I"), returnType = "V"),
+            methodCall(opcode = Opcode.INVOKE_STATIC_RANGE, parameters = listOf("L", "L", "L", "L", "L", "L", "L", "I", "I", "Z"), returnType = "V"),
         ),
     ).instructionMatches.last().methodReference
     val iconType = layout.parameterTypes[2].toString()
     val row = Fingerprint(
         definingClass = layout.definingClass,
-        parameters = listOf(layout.parameterTypes[0].toString(), "L") + List(5) { iconType } + listOf("I", "I"),
+        parameters = listOf(layout.parameterTypes[0].toString(), "L") + List(5) { iconType } + listOf("I", "I", "Z"),
         returnType = "V",
         filters = listOf(
             opcode(Opcode.FILLED_NEW_ARRAY),
@@ -187,13 +189,12 @@ private fun hideComposeLikeButton() {
     val icons = row.instructionMatches.first()
     val slots = icons.instruction.registersUsed
     if (slots.size != 4 || slots.distinct().size != 4) throw PatchException("Unexpected feed icon slots")
-    val scratch = row.method.findFreeRegister(icons.index, slots)
-    row.method.addInstructionsWithLabels(
+    row.method.addInstructions(
         icons.index,
         """
         $HIDE_FEED_LIKES
-        move-result v$scratch
-        if-eqz v$scratch, :original
+        move-result t0
+        if-eqz t0, :original
         const/4 v${slots.first()}, 0x0
         """.trimIndent(),
         ExternalLabel("original", row.method.getInstruction(icons.index)),
