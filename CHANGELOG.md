@@ -1,3 +1,5 @@
+Release v1.0.0-dev.1
+
 ## [3.13.0-dev.2](https://github.com/crimera/piko/compare/v3.13.0-dev.1...v3.13.0-dev.2) (2026-12-13)
 
 ### 🐛 Bug Fixes
